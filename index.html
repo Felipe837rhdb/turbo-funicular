@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cosmico Jokenpô Ultimate</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1; --secondary: #ec4899; --accent: #22d3ee;
+            --bg: #030712; --card: rgba(15, 23, 42, 0.85); --gold: #fbbf24;
+            --error: #ef4444;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+        body {
+            font-family: 'Inter', sans-serif; background: var(--bg); color: white;
+            margin: 0; display: flex; align-items: center; justify-content: center;
+            min-height: 100vh; overflow: hidden;
+            background-image: radial-gradient(circle at 50% -20%, #1e1b4b, #030712);
+        }
+        #particles-js { position: fixed; width: 100%; height: 100%; z-index: -1; top:0; left:0; opacity: 0.3; }
+        
+        .glass-card {
+            background: var(--card); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.1); border-radius: 35px;
+            padding: 30px; width: 92vw; max-width: 380px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.8); text-align: center; position: relative;
+        }
+
+        h1 { font-family: 'Orbitron'; font-size: 1.4rem; color: var(--accent); margin-bottom: 20px; }
+        input { width: 100%; padding: 15px; margin-bottom: 12px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.4); color: white; text-align: center; font-family: 'Orbitron'; text-transform: uppercase; }
+        
+        .menu-btn { width: 100%; padding: 16px; margin: 8px 0; border-radius: 20px; border: none; font-weight: 700; cursor: pointer; color: white; font-family: 'Orbitron'; transition: 0.3s; }
+        .btn-main { background: linear-gradient(45deg, #6366f1, #8b5cf6); }
+        .btn-outline { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); }
+        
+        /* NOTIFICAÇÃO INTERNA */
+        #custom-alert {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-150px);
+            background: var(--primary); color: white; padding: 15px 25px; border-radius: 20px;
+            font-family: 'Orbitron'; font-size: 0.75rem; z-index: 1000; transition: 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid var(--accent);
+        }
+        #custom-alert.show { transform: translateX(-50%) translateY(0); }
+        #custom-alert.error { background: var(--error); border-color: #f87171; }
+
+        /* JOGO */
+        .player-counter { font-size: 0.7rem; color: var(--accent); margin-bottom: 10px; display: flex; justify-content: center; align-items: center; gap: 5px; }
+        .dot { width: 8px; height: 8px; background: #10b981; border-radius: 50%; animation: blink 1s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        .code-display { background: rgba(34, 211, 238, 0.1); border: 1px dashed var(--accent); color: var(--accent); padding: 10px; border-radius: 15px; font-family: 'Orbitron'; font-size: 1.1rem; margin-bottom: 15px; }
+        
+        #battle-view { display: flex; justify-content: space-around; font-size: 4rem; margin: 20px 0; }
+        .choice-grid { display: flex; gap: 10px; margin-top: 20px; }
+        .choice-btn { flex: 1; padding: 15px; font-size: 2rem; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); cursor: pointer; transition: 0.2s; }
+        .choice-btn.selected { background: var(--primary); border-color: var(--accent); box-shadow: 0 0 15px var(--primary); }
+
+        .hidden { display: none !important; }
+        .scoreboard { display: flex; justify-content: space-between; font-family: 'Orbitron'; font-size: 0.8rem; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="particles-js"></div>
+    <div id="custom-alert">Mensagem do Sistema</div>
+
+    <div id="screen-login" class="glass-card">
+        <h1>COSMICO LOGIN</h1>
+        <input type="text" id="in-nick" placeholder="SEU NICK">
+        <input type="password" id="in-pass" placeholder="SUA SENHA">
+        <button id="btn-login-action" class="menu-btn btn-main">ENTRAR</button>
+    </div>
+
+    <div id="screen-menu" class="glass-card hidden">
+        <div id="welcome-area" style="margin-bottom: 20px; font-family: 'Orbitron';"></div>
+        <button id="btn-create-room" class="menu-btn btn-main">CRIAR NOVA SALA</button>
+        <div style="margin: 15px 0; opacity: 0.3; font-size: 0.7rem;">—— OU ——</div>
+        <input type="text" id="room-input" placeholder="CÓDIGO DA SALA" maxlength="6">
+        <button id="btn-join-room" class="menu-btn btn-outline">ENTRAR NA SALA</button>
+    </div>
+
+    <div id="screen-game" class="glass-card hidden">
+        <div id="code-box" class="code-display">CÓDIGO: ------</div>
+        
+        <div class="player-counter">
+            <div class="dot"></div>
+            <span id="player-count">Jogadores: 0/2</span>
+        </div>
+
+        <div class="scoreboard">
+            <span id="score-x">X: 0</span>
+            <span id="score-o">O: 0</span>
+        </div>
+        
+        <div id="status-msg" style="font-size:0.75rem; color:#94a3b8; height: 20px; margin-bottom: 10px;">Validando...</div>
+        
+        <div id="battle-view">
+            <div id="p1-hand">✊</div>
+            <div id="p2-hand">✊</div>
+        </div>
+
+        <div class="choice-grid">
+            <button class="choice-btn" id="btn-pedra" onclick="makeMove('pedra')">✊</button>
+            <button class="choice-btn" id="btn-papel" onclick="makeMove('papel')">✋</button>
+            <button class="choice-btn" id="btn-tesoura" onclick="makeMove('tesoura')">✌️</button>
+        </div>
+        
+        <button onclick="location.reload()" class="menu-btn btn-outline" style="margin-top:20px; font-size:0.7rem;">ABANDONAR</button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.10.0/firebase-app.js";
+        import { getDatabase, ref, set, get, onValue, update, onDisconnect } from "https://www.gstatic.com/firebasejs/10.10.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyA-ToK8Eo1b5Yb2gR5X5j9lrIGymuClck0",
+            databaseURL: "https://chat-global-10ce8-default-rtdb.firebaseio.com",
+            projectId: "chat-global-10ce8",
+            appId: "1:161083782039:web:5cfee20562cb16e3880ad2"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        let myNick = localStorage.getItem('c_nick') || "";
+        let isAdmin = localStorage.getItem('c_admin') === "true";
+        let currentRoom = null, mySym = "X", canPlay = false;
+
+        function notify(msg, isError = false) {
+            const el = document.getElementById('custom-alert');
+            el.innerText = msg;
+            el.className = isError ? "show error" : "show";
+            setTimeout(() => el.classList.remove('show'), 3000);
+        }
+
+        window.makeMove = (m) => {
+            if(!canPlay) return;
+            update(ref(db, `jokenpo/${currentRoom}/moves`), {[mySym]: m});
+        };
+
+        document.getElementById('btn-login-action').onclick = () => {
+            const n = document.getElementById('in-nick').value.trim();
+            const p = document.getElementById('in-pass').value;
+            if(!n) return notify("DIGITE UM NICK!", true);
+            localStorage.setItem('c_nick', n);
+            localStorage.setItem('c_admin', (n === "Cosmico" && p === "979149419"));
+            location.reload();
+        };
+
+        document.getElementById('btn-create-room').onclick = () => {
+            const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+            connect(code, true);
+        };
+
+        document.getElementById('btn-join-room').onclick = async () => {
+            const code = document.getElementById('room-input').value.trim().toUpperCase();
+            if(!code) return notify("DIGITE O CÓDIGO!", true);
+
+            // SISTEMA DE VALIDAÇÃO DE CÓDIGO
+            const roomRef = ref(db, `jokenpo/${code}`);
+            const snapshot = await get(roomRef);
+
+            if(!snapshot.exists()) {
+                notify("CÓDIGO INVÁLIDO OU SALA EXPIRADA!", true);
+            } else {
+                const data = snapshot.val();
+                const players = Object.keys(data.players || {});
+                if(players.length >= 2 && !players.includes(myNick)) {
+                    notify("SALA LOTADA! TENTE OUTRA.", true);
+                } else {
+                    connect(code, false);
+                }
+            }
+        };
+
+        function connect(id, isCreator) {
+            currentRoom = id;
+            const rRef = ref(db, `jokenpo/${id}`);
+            document.getElementById('code-box').innerText = "CÓDIGO: " + id;
+            show('screen-game');
+
+            onValue(rRef, (snap) => {
+                const data = snap.val();
+                if(!data && isCreator) {
+                    set(rRef, { players: {[myNick]: "X"}, moves: {X:"", O:""}, scores: {X:0, O:0} });
+                    mySym = "X";
+                } else if(data) {
+                    const playersObj = data.players || {};
+                    const playerList = Object.keys(playersObj);
+                    
+                    document.getElementById('player-count').innerText = `Jogadores: ${playerList.length}/2`;
+
+                    if(!playerList.includes(myNick)) {
+                        update(ref(db, `jokenpo/${id}/players`), {[myNick]: "O"});
+                        mySym = "O";
+                        notify("VOCÊ ENTROU NA SALA!");
+                    } else {
+                        mySym = playersObj[myNick];
+                    }
+                    sync(data);
+                }
+            });
+            onDisconnect(ref(db, `jokenpo/${id}/players/${myNick}`)).remove();
+        }
+
+        function sync(data) {
+            document.getElementById('score-x').innerText = `X: ${data.scores.X}`;
+            document.getElementById('score-o').innerText = `O: ${data.scores.O}`;
+
+            const oppSym = mySym === "X" ? "O" : "X";
+            const myMove = data.moves[mySym];
+            const oppMove = data.moves[oppSym];
+
+            document.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+            if(myMove) document.getElementById('btn-'+myMove).classList.add('selected');
+
+            if(myMove && oppMove) {
+                document.getElementById('status-msg').innerText = "CONTAGEM REGRESSIVA...";
+                canPlay = false;
+                document.getElementById('p1-hand').innerText = mySym === "X" ? emoj(myMove) : emoj(oppMove);
+                document.getElementById('p2-hand').innerText = mySym === "O" ? emoj(myMove) : emoj(oppMove);
+                if(mySym === "X") setTimeout(() => finish(myMove, oppMove, data.scores), 2000);
+            } else {
+                const pCount = Object.keys(data.players || {}).length;
+                if(pCount < 2) {
+                    document.getElementById('status-msg').innerText = "Aguardando oponente...";
+                    canPlay = false;
+                } else {
+                    document.getElementById('status-msg').innerText = myMove ? "Aguardando rival..." : "Sua vez de escolher!";
+                    canPlay = !myMove;
+                }
+                document.getElementById('p1-hand').innerText = myMove ? "✅" : "✊";
+                document.getElementById('p2-hand').innerText = oppMove ? "✅" : "✊";
+            }
+        }
+
+        const emoj = (m) => ({pedra:"✊", papel:"✋", tesoura:"✌️"}[m]);
+
+        function finish(mX, mO, s) {
+            let win = (mX === mO) ? "tie" : "";
+            if(!win) {
+                if((mX==="pedra" && mO==="tesoura") || (mX==="papel" && mO==="pedra") || (mX==="tesoura" && mO==="papel")) win = "X";
+                else win = "O";
+            }
+            let nS = {...s};
+            if(win !== "tie") nS[win]++;
+            update(ref(db, `jokenpo/${currentRoom}`), { moves: {X:"", O:""}, scores: nS });
+        }
+
+        function show(id) {
+            document.querySelectorAll('.glass-card').forEach(c => c.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        if(myNick) {
+            document.getElementById('welcome-area').innerText = (isAdmin ? "👑 " : "👤 ") + myNick;
+            show('screen-menu');
+        }
+
+        particlesJS('particles-js', { "particles": { "number": { "value": 30 }, "color": { "value": "#6366f1" } } });
+    </script>
+</body>
+</html>
+
